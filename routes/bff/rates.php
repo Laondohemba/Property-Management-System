@@ -1,6 +1,7 @@
 <?php
 
 use App\Modules\Rates\Http\Controllers\PolicyController;
+use App\Modules\Rates\Http\Controllers\RateGridController;
 use App\Modules\Rates\Http\Controllers\RatePlanController;
 use Illuminate\Support\Facades\Route;
 
@@ -24,4 +25,9 @@ Route::middleware(['auth:sanctum', 'property'])->group(function () {
     Route::get('rate-plans/{ratePlan}', [RatePlanController::class, 'show'])->name('rate-plans.show');
     Route::patch('rate-plans/{ratePlan}', [RatePlanController::class, 'update'])->name('rate-plans.update');
     Route::get('rate-plans/{ratePlan}/preview', [RatePlanController::class, 'preview'])->name('rate-plans.preview');
+
+    // Daily prices and restrictions (RTE-02, RTE-03); changes need If-Match (spec §8.1).
+    Route::get('rates/grid', [RateGridController::class, 'index'])->name('rates.grid');
+    Route::put('rates/grid', [RateGridController::class, 'update'])->name('rates.grid.update');
+    Route::post('rates/grid/copy', [RateGridController::class, 'copy'])->name('rates.grid.copy');
 });

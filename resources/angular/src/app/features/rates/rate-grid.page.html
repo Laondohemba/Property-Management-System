@@ -1,0 +1,237 @@
+<pms-page-title title="Rates" [breadcrumbs]="[{ label: 'Revenue' }, { label: 'Rates' }]" />
+
+@if (error(); as message) {
+  <div class="pms-alert-danger mb-5" role="alert">{{ message }}</div>
+}
+@if (notice(); as message) {
+  <div class="pms-alert-success mb-5 flex items-start justify-between gap-3" role="status">
+    <span>{{ message }}</span>
+    <button type="button" class="text-sm font-semibold hover:underline" (click)="notice.set(null)">Dismiss</button>
+  </div>
+}
+
+@if (noPlans()) {
+  <section class="pms-card">
+    <p class="text-sm">There are no rate plans yet. <a routerLink="/rate-plans/new" class="font-semibold text-primary hover:underline">Create a rate plan</a> first, then set its daily prices here.</p>
+  </section>
+} @else {
+  <section class="pms-card" aria-labelledby="grid-title">
+    <div class="mb-4 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex flex-wrap items-center gap-3">
+        <h2 id="grid-title" class="pms-card-title mb-0!">Rates</h2>
+        <label for="plan" class="sr-only">Rate plan</label>
+        <select id="plan" class="pms-input w-auto! py-1.5!" [value]="grid()?.rate_plan?.id ?? ''" (change)="choosePlan($any($event.target).value)">
+          @for (plan of plans(); track plan.id) {
+            <option [value]="plan.id">{{ plan.name }} ({{ plan.code }}){{ plan.is_active ? '' : ' · inactive' }}</option>
+          }
+        </select>
+        @if (grid(); as g) {
+          <span class="text-sm text-muted">{{ g.currency }} per night · business date {{ g.first_date }}</span>
+        }
+      </div>
+      <div class="flex flex-wrap items-center gap-2">
+        <button type="button" class="pms-btn-secondary px-3!" (click)="shift(-1)" [disabled]="loading()" aria-label="Earlier nights">←</button>
+        <button type="button" class="pms-btn-secondary" (click)="goToToday()" [disabled]="loading()">Today</button>
+        <button type="button" class="pms-btn-secondary px-3!" (click)="shift(1)" [disabled]="loading()" aria-label="Later nights">→</button>
+        <label for="jump" class="sr-only">Start date</label>
+        <input id="jump" type="date" class="pms-input w-auto! py-1.5!" [value]="from() ?? ''" (change)="jumpTo($any($event.target).value)" />
+        <div class="flex overflow-hidden rounded border border-line" role="group" aria-label="Nights shown">
+          @for (size of windowSizes; track size) {
+            <button type="button" class="px-3 py-1.5 text-sm font-semibold" (click)="setWindow(size)" [attr.aria-pressed]="nights() === size"
+                    [class]="nights() === size ? 'bg-primary text-white' : 'bg-surface text-body hover:bg-primary-soft'">{{ size }}</button>
+          }
+        </div>
+      </div>
+    </div>
+
+    @if (grid(); as g) {
+      @if (g.rows.length === 0) {
+        <p class="text-sm text-muted">This plan sells no room types yet. Add prices on the <a [routerLink]="['/rate-plans', g.rate_plan.id]" class="text-primary hover:underline">rate plan</a>.</p>
+      } @else {
+        <div class="overflow-x-auto" [class.opacity-60]="loading()">
+          <table class="w-full border-separate border-spacing-0 text-sm">
+            <caption class="sr-only">Price, restrictions and units left per room type and night. Select a price cell, then shift-click another to select a range.</caption>
+            <thead>
+              <tr>
+                <th scope="col" class="sticky left-0 z-10 min-w-40 border-b-2 border-line bg-surface px-3 py-2 text-left font-semibold text-heading">Room type</th>
+                @for (date of g.dates; track date) {
+                  <th scope="col" class="min-w-[4.5rem] border-b-2 border-line px-1 py-2 text-center font-semibold"
+                      [class.bg-surface-alt]="isWeekend(date)" [class.text-primary]="date === g.first_date" [class.opacity-50]="date < g.first_date">
+                    <span class="block text-xs font-normal text-muted">{{ weekday(date) }}</span>
+                    <span class="whitespace-nowrap">{{ dayOfMonth(date) }}</span>
+                  </th>
+                }
+              </tr>
+            </thead>
+            <tbody>
+              @for (row of g.rows; track row.room_type.id; let r = $index) {
+                <tr>
+                  <th scope="row" rowspan="3" class="sticky left-0 z-10 border-b border-line bg-surface px-3 py-2 text-left align-top font-semibold text-heading">
+                    {{ row.room_type.name }}
+                    <span class="block text-xs font-normal text-muted">base {{ amount(row.base_price_minor) }}</span>
+                  </th>
+                  @for (day of row.days; track day.date; let c = $index) {
+                    <td class="px-0.5 pt-1">
+                      <button type="button" class="w-full rounded px-1 py-1 text-center tabular-nums transition focus:outline-none focus:ring-2 focus:ring-primary/50 disabled:cursor-default disabled:opacity-50"
+                              [class]="isSelected(r, c) ? 'bg-primary text-white' : day.closed ? 'bg-danger-soft text-danger-fg line-through' : day.is_override ? 'bg-primary-soft font-semibold text-primary' : 'text-heading hover:bg-surface-alt'"
+                              [disabled]="day.date < g.first_date" [attr.aria-pressed]="isSelected(r, c)" [attr.aria-label]="cellLabel(row.room_type.name, day)" [title]="cellLabel(row.room_type.name, day)"
+                              (click)="selectCell(r, c, $event.shiftKey)" (keydown.shift.enter)="$event.preventDefault(); selectCell(r, c, true)">
+                        {{ price(day) }}
+                      </button>
+                    </td>
+                  }
+                </tr>
+                <tr>
+                  @for (day of row.days; track day.date) {
+                    <td class="h-6 px-0.5 text-center align-top">
+                      <span class="flex flex-wrap justify-center gap-0.5">
+                        @for (badge of badges(day); track badge.text) {
+                          <span class="rounded px-1 text-[10px] font-semibold leading-4" [class]="badge.tone" [title]="badge.title">{{ badge.text }}</span>
+                        }
+                      </span>
+                    </td>
+                  }
+                </tr>
+                <tr>
+                  @for (day of row.days; track day.date) {
+                    <td class="border-b border-line px-0.5 pb-1 text-center text-[11px] text-muted">
+                      @if (day.available !== null) {
+                        <span [class.text-danger-fg]="day.available <= 0" [class.font-semibold]="day.available <= 0">{{ day.available }} left</span>
+                      }
+                    </td>
+                  }
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+        <p class="mt-3 text-xs text-muted">
+          <span class="rounded bg-primary-soft px-1 font-semibold text-primary">Blue</span> prices are daily overrides; others are the plan's base price.
+          Click a price, then shift-click another to select a range of room types and nights. CTA/CTD: closed to arrival/departure;
+          “≥2n” minimum stay; “d” advance purchase in days. Prices are for the base occupancy; supplements still apply.
+        </p>
+      }
+    } @else if (loading()) {
+      <p class="text-sm text-muted">Loading rates…</p>
+    }
+  </section>
+
+  @if (grid(); as g) {
+    @if (g.rows.length) {
+      <div class="grid gap-x-[30px] xl:grid-cols-[3fr_2fr]">
+        <section class="pms-card" aria-labelledby="bulk-title">
+          <h2 id="bulk-title" class="pms-card-title">Change rates and restrictions</h2>
+
+          @if (formError(); as message) {
+            <div class="pms-alert-danger mb-4" role="alert">{{ message }}</div>
+          }
+
+          <form [formGroup]="bulkForm" (ngSubmit)="applyBulk()" novalidate class="space-y-4">
+            <fieldset>
+              <legend class="pms-label">Room types</legend>
+              <div class="flex flex-wrap gap-3">
+                @for (row of g.rows; track row.room_type.id) {
+                  <label class="flex items-center gap-1.5 text-sm">
+                    <input type="checkbox" class="pms-checkbox" [checked]="selectedTypes().has(row.room_type.id)" (change)="toggleType(row.room_type.id, $any($event.target).checked)" />
+                    {{ row.room_type.name }}
+                  </label>
+                }
+              </div>
+            </fieldset>
+
+            <div class="grid gap-3 sm:grid-cols-2">
+              <div>
+                <label for="b_from" class="pms-label">From</label>
+                <input id="b_from" type="date" formControlName="from" class="pms-input" [min]="g.first_date" [max]="g.last_date" />
+              </div>
+              <div>
+                <label for="b_to" class="pms-label">To</label>
+                <input id="b_to" type="date" formControlName="to" class="pms-input" [min]="bulkForm.controls.from.value" [max]="g.last_date" />
+              </div>
+            </div>
+
+            <fieldset>
+              <legend class="pms-label">On these nights</legend>
+              <div class="flex flex-wrap gap-3">
+                @for (day of weekdays; track day.value) {
+                  <label class="flex items-center gap-1.5 text-sm">
+                    <input type="checkbox" class="pms-checkbox" [checked]="weekdaysChosen().has(day.value)" (change)="toggleWeekday(day.value, $any($event.target).checked)" />
+                    {{ day.label }}
+                  </label>
+                }
+              </div>
+            </fieldset>
+
+            <div class="grid gap-3 sm:grid-cols-[10rem_1fr] sm:items-center">
+              <label for="b_price" class="text-sm font-semibold text-heading">Price ({{ g.currency }})</label>
+              <div class="flex gap-2">
+                <select id="b_price" formControlName="price" class="pms-input w-auto!">
+                  <option value="keep">No change</option>
+                  <option value="set">Set to</option>
+                  <option value="clear">Back to base price</option>
+                </select>
+                @if (bulkForm.controls.price.value === 'set') {
+                  <input type="number" min="0" step="any" formControlName="price_value" class="pms-input" aria-label="Price per night" />
+                }
+              </div>
+
+              @for (flag of [{ key: 'closed', label: 'Closed for sale' }, { key: 'closed_to_arrival', label: 'Closed to arrival' }, { key: 'closed_to_departure', label: 'Closed to departure' }]; track flag.key) {
+                <label [for]="'b_' + flag.key" class="text-sm font-semibold text-heading">{{ flag.label }}</label>
+                <select [id]="'b_' + flag.key" [formControlName]="flag.key" class="pms-input w-auto!">
+                  <option value="keep">No change</option>
+                  <option value="yes">Yes</option>
+                  <option value="no">No</option>
+                </select>
+              }
+
+              @for (limit of [{ key: 'min_stay', label: 'Minimum stay', unit: 'nights' }, { key: 'max_stay', label: 'Maximum stay', unit: 'nights' }, { key: 'min_advance_days', label: 'Book at least', unit: 'days ahead' }, { key: 'max_advance_days', label: 'Book at most', unit: 'days ahead' }]; track limit.key) {
+                <label [for]="'b_' + limit.key" class="text-sm font-semibold text-heading">{{ limit.label }}</label>
+                <div class="flex items-center gap-2">
+                  <select [id]="'b_' + limit.key" [formControlName]="limit.key" class="pms-input w-auto!">
+                    <option value="keep">No change</option>
+                    <option value="set">Set to</option>
+                    <option value="clear">Remove</option>
+                  </select>
+                  @if ($any(bulkForm.controls)[limit.key].value === 'set') {
+                    <input type="number" min="0" [formControlName]="limit.key + '_value'" class="pms-input w-24!" [attr.aria-label]="limit.label" />
+                    <span class="text-sm text-muted">{{ limit.unit }}</span>
+                  }
+                </div>
+              }
+            </div>
+
+            <div>
+              <label for="b_reason" class="pms-label">Reason <span class="font-normal text-muted">(kept in the rate audit)</span></label>
+              <input id="b_reason" type="text" formControlName="reason" class="pms-input" placeholder="e.g. Festive season" />
+            </div>
+
+            <button type="submit" class="pms-btn-primary" [disabled]="saving() !== null">{{ saving() === 'bulk' ? 'Applying…' : 'Apply changes' }}</button>
+          </form>
+        </section>
+
+        <section class="pms-card" aria-labelledby="copy-title">
+          <h2 id="copy-title" class="pms-card-title">Copy forward</h2>
+          <p class="-mt-2 mb-4 text-sm text-muted">Repeat a pattern of nights (for example one week) for the chosen room types, prices and restrictions included.</p>
+          <form [formGroup]="copyForm" (ngSubmit)="applyCopy()" novalidate class="space-y-4">
+            <div class="grid gap-3 sm:grid-cols-2">
+              <div>
+                <label for="c_from" class="pms-label">Pattern from</label>
+                <input id="c_from" type="date" formControlName="source_from" class="pms-input" [min]="g.first_date" />
+              </div>
+              <div>
+                <label for="c_to" class="pms-label">Pattern to</label>
+                <input id="c_to" type="date" formControlName="source_to" class="pms-input" [min]="copyForm.controls.source_from.value" />
+              </div>
+            </div>
+            <div>
+              <label for="c_until" class="pms-label">Repeat until</label>
+              <input id="c_until" type="date" formControlName="until" class="pms-input" [max]="g.last_date" />
+            </div>
+            <p class="text-xs text-muted">Uses the room types and reason from the form on the left. Nights after the pattern are replaced, including removing overrides the pattern does not have.</p>
+            <button type="submit" class="pms-btn-secondary" [disabled]="saving() !== null">{{ saving() === 'copy' ? 'Copying…' : 'Copy forward' }}</button>
+          </form>
+        </section>
+      </div>
+    }
+  }
+}

@@ -31,9 +31,7 @@ final class InventoryLedger
     /** First night that can still change: the property's business date. */
     public function firstDate(Property $property): CarbonImmutable
     {
-        return $property->business_date !== null
-            ? CarbonImmutable::parse($property->business_date->toDateString())
-            : CarbonImmutable::now($property->timezone ?: 'UTC')->startOfDay();
+        return $property->businessDate();
     }
 
     /** Last night kept in the ledger (config pms.inventory.horizon_days). */

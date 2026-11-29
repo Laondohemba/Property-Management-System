@@ -38,6 +38,12 @@ export const routes: Routes = [
         ],
       },
       {
+        path: 'rates',
+        title: 'Rates',
+        canActivate: [permissionGuard((session) => session.can('rates.manage'))],
+        loadComponent: () => import('./features/rates/rate-grid.page').then((m) => m.RateGridPage),
+      },
+      {
         path: 'inventory',
         title: 'Inventory',
         canActivate: [permissionGuard((session) => session.can('inventory.manage'))],

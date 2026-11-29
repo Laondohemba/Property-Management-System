@@ -305,6 +305,44 @@ id: string,
 name: string,
 code: string,
 };
+export type RateCalendarResultData = {
+cells_changed: number,
+version: string,
+};
+export type RateGridData = {
+rate_plan: RatePlanRefData,
+currency: string,
+from: string,
+to: string,
+first_date: string,
+last_date: string,
+min_price_minor: number | null,
+max_price_minor: number | null,
+dates: string[],
+rows: RateGridRowData[],
+version: string,
+};
+export type RateGridDayData = {
+date: string,
+price_minor: number,
+is_override: boolean,
+available: number | null,
+closed: boolean,
+closed_to_arrival: boolean,
+closed_to_departure: boolean,
+min_stay: number | null,
+max_stay: number | null,
+min_advance_days: number | null,
+max_advance_days: number | null,
+};
+export type RateGridMetaData = {
+rate_plans: RatePlanRefData[],
+};
+export type RateGridRowData = {
+room_type: RoomTypeOptionData,
+base_price_minor: number,
+days: RateGridDayData[],
+};
 export type RatePlanData = {
 id: string,
 name: string,
@@ -336,6 +374,12 @@ room_type: RoomTypeOptionData,
 base_price_minor: number,
 extra_adult_minor: number,
 extra_child_minor: number,
+};
+export type RatePlanRefData = {
+id: string,
+name: string,
+code: string,
+is_active: boolean,
 };
 export type RecordStampsData = {
 created_at: string | null,

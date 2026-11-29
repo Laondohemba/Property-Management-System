@@ -84,7 +84,7 @@ export class Shell {
     const revenue: NavItem[] = [];
 
     if (this.session.permissions().has('rates.manage')) {
-      revenue.push({ label: 'Rate Plans', icon: 'tag', link: '/rate-plans' });
+      revenue.push({ label: 'Rates', icon: 'chart', link: '/rates' }, { label: 'Rate Plans', icon: 'tag', link: '/rate-plans' });
     }
 
     if (this.session.permissions().has('inventory.manage')) {

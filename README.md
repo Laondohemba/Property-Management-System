@@ -2,7 +2,7 @@
 
 A web-based property management system for hotels and other hospitality venues, designed to grow into residential and commercial portfolios. It brings front office, reservations, inventory and rates, housekeeping, maintenance, billing and reporting together in one application.
 
-> **Status:** Phase 0 (Foundation) complete; Phase 1 (core PMS) in progress: inventory, rate plans, policies and taxes are done. See the [roadmap](docs/ROADMAP.md) for what is built and what comes next.
+> **Status:** Phase 0 (Foundation) complete; Phase 1 (core PMS) in progress: inventory, rate plans, policies, taxes and the daily rates grid are done. See the [roadmap](docs/ROADMAP.md) for what is built and what comes next.
 
 ## Architecture
 

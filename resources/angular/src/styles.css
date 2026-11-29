@@ -191,8 +191,10 @@
     @apply border-danger focus:border-danger focus:ring-danger/25;
   }
 
+  /* The forms plugin fills a checked box with currentColor, but its base-layer rule loses to the
+     bg-surface below (components beat base), so the checked fill must be set here too. */
   .pms-checkbox {
-    @apply rounded border-field-line bg-surface text-primary focus:ring-primary/25;
+    @apply rounded border-field-line bg-surface text-primary focus:ring-primary/25 checked:border-transparent checked:bg-primary indeterminate:bg-primary;
   }
 
   .pms-btn-primary {

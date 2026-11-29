@@ -8,6 +8,12 @@
  */
 import type {
   AmenityData,
+  RateCalendarResultData,
+  RateGridData,
+  RateGridDayData,
+  RateGridMetaData,
+  RateGridRowData,
+  RatePlanRefData,
   BalanceDue,
   CancellationPolicyData,
   DepositDue,
@@ -120,6 +126,12 @@ export type RatePlanPrice = RatePlanPriceData;
 export type RatePlanOptions = RatePlanOptionsData;
 export type RoomTypeOption = RoomTypeOptionData;
 export type PricePreview = PricePreviewData;
+export type RateGrid = RateGridData;
+export type RateGridRow = RateGridRowData;
+export type RateGridDay = RateGridDayData;
+export type RateGridMeta = RateGridMetaData;
+export type RatePlanRef = RatePlanRefData;
+export type RateCalendarResult = RateCalendarResultData;
 export type { BalanceDue, DepositDue, DepositType, MealPlan, PenaltyType, TaxCalculation };
 export type Room = RoomData;
 export type StaffAssignment = StaffAssignmentData;
@@ -257,4 +269,37 @@ export interface RatePlanInput {
   prices: RatePlanPriceInput[];
   /** Recorded with any price change (rate audit, RTE-09). */
   change_reason: string | null;
+}
+
+/** Fields a bulk rate change may set; a key that is absent is left as it is (RTE-02, RTE-03). */
+export interface RateCalendarChanges {
+  /** Sets the night's price override; null clears it (back to the plan's base price). */
+  price_minor?: number | null;
+  closed?: boolean;
+  closed_to_arrival?: boolean;
+  closed_to_departure?: boolean;
+  min_stay?: number | null;
+  max_stay?: number | null;
+  min_advance_days?: number | null;
+  max_advance_days?: number | null;
+}
+
+export interface RateGridUpdateInput {
+  rate_plan_id: string;
+  room_type_ids: string[];
+  from: string;
+  to: string;
+  /** ISO weekdays (1 = Monday … 7 = Sunday); null for every night. */
+  weekdays: number[] | null;
+  changes: RateCalendarChanges;
+  reason: string | null;
+}
+
+export interface RateGridCopyInput {
+  rate_plan_id: string;
+  room_type_ids: string[];
+  source_from: string;
+  source_to: string;
+  until: string;
+  reason: string | null;
 }

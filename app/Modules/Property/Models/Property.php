@@ -9,6 +9,7 @@ use App\Modules\Property\Policies\PropertyPolicy;
 use App\Support\Database\HasRecordStamps;
 use App\Support\Tenancy\BelongsToOrganization;
 use Carbon\Carbon;
+use Carbon\CarbonImmutable;
 use Database\Factories\PropertyFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\UseFactory;
@@ -91,6 +92,17 @@ class Property extends Model
     public function users(): BelongsToMany
     {
         return $this->belongsToMany(User::class)->withPivot('role_id')->withTimestamps();
+    }
+
+    /**
+     * The accounting day (spec §2.8): it advances at night audit, not at midnight. Until the
+     * first audit it is today in the property's timezone. Nights before it are history.
+     */
+    public function businessDate(): CarbonImmutable
+    {
+        return $this->business_date !== null
+            ? CarbonImmutable::parse($this->business_date->toDateString())
+            : CarbonImmutable::now($this->timezone ?: 'UTC')->startOfDay();
     }
 
     /**
